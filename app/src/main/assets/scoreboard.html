@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pavilion Scoreboard</title>
+<style>
+:root{--bg:#0B1316;--panel:#132026;--line:#223540;--tx:#F2F6F5;--mut:#9DB3B6;--ac:#3FD0A8;--wk:#F0605A;--bd:#46C97F;--xt:#EDBB4E}
+*{box-sizing:border-box;margin:0}
+[hidden]{display:none!important}
+html{font-size:clamp(12px,2.5vmin,44px)}
+body{background:var(--bg);color:var(--tx);font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;min-height:100vh;padding:1.4rem 1.8rem;overflow-x:hidden}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+header{display:flex;justify-content:space-between;align-items:baseline;gap:1rem;color:var(--mut);font-size:1.25rem;letter-spacing:.04em}
+header .teams{color:var(--tx);font-weight:700;font-size:1.7rem;letter-spacing:0}
+header .teams i{color:var(--mut);font-style:normal;font-weight:400;margin:0 .5em}
+.hero{display:grid;grid-template-columns:auto 1fr;gap:2.5rem;align-items:center;margin:.8rem 0 1rem}
+.score{font-weight:800;font-size:8.5rem;line-height:1;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.score .sl{color:var(--mut);font-weight:400;margin:0 .06em}
+.meta{display:grid;grid-template-columns:repeat(3,1fr);gap:1rem}
+.meta div{background:var(--panel);border:1px solid var(--line);border-radius:.9rem;padding:.8rem 1rem}
+.meta small{display:block;color:var(--mut);font-size:1rem;letter-spacing:.06em;text-transform:uppercase}
+.meta b{font-size:2.6rem;font-variant-numeric:tabular-nums}
+.meta span{display:block;color:var(--mut);font-size:1rem;margin-top:.1rem}
+.banner{border-radius:.9rem;padding:.8rem 1.2rem;margin-bottom:1rem;font-size:1.7rem;font-weight:700;background:var(--panel);border:1px solid var(--line);color:var(--ac)}
+.banner.res{font-size:2.3rem;text-align:center;color:var(--tx);border-color:var(--ac)}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:1rem}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:.9rem;padding:1rem 1.2rem}
+h2{font-size:1rem;color:var(--mut);letter-spacing:.1em;text-transform:uppercase;font-weight:600;margin-bottom:.5rem}
+.bt{display:grid;grid-template-columns:1fr 4.2rem 4.2rem 3rem 3rem;align-items:baseline;gap:.4rem;padding:.55rem 0;border-top:1px solid var(--line);font-variant-numeric:tabular-nums}
+.bt:first-of-type{border-top:0}
+.bt.hd{color:var(--mut);font-size:1rem;padding:0 0 .3rem;border:0}
+.bt .n{font-size:1.9rem;font-weight:600;overflow-wrap:anywhere}
+.bt .n em{font-style:normal;color:var(--ac);margin-left:.3em}
+.bt .r{font-size:2.4rem;font-weight:800;text-align:right}
+.bt .o{font-size:1.5rem;color:var(--mut);text-align:right}
+.bw{padding:.6rem 0;border-top:1px solid var(--line)}
+.bw:first-of-type{border-top:0}
+.bw .top{display:flex;justify-content:space-between;align-items:baseline;gap:1rem}
+.bw .n{font-size:1.9rem;font-weight:600;overflow-wrap:anywhere}
+.bw .fg{font-size:1.9rem;font-weight:700;font-variant-numeric:tabular-nums}
+.bw .lb{color:var(--mut);font-size:1.1rem;margin:.2rem 0 .3rem}
+.ch{display:flex;flex-wrap:wrap;gap:.45rem;min-height:2.6rem}
+.ch span{min-width:2.6rem;height:2.6rem;padding:0 .5rem;display:inline-flex;align-items:center;justify-content:center;border-radius:1.4rem;background:#1D313A;font-size:1.4rem;font-weight:700}
+.ch span.w{background:var(--wk);color:#fff}
+.ch span.b{background:var(--bd);color:#06180F}
+.ch span.x{background:var(--xt);color:#201600}
+.ch .none{background:none;color:var(--mut);font-weight:400;padding:0}
+.empty{color:var(--mut);font-size:1.4rem;padding:.6rem 0}
+.wait{display:grid;place-items:center;min-height:70vh;text-align:center;color:var(--mut);font-size:2rem}
+@media (max-width:900px){.hero{grid-template-columns:1fr}.grid{grid-template-columns:1fr}.score{font-size:6rem}}
+@media (prefers-reduced-motion:no-preference){.score,.meta b{transition:opacity .15s}}
+</style>
+</head>
+<body>
+<div id="lost" hidden role="status" style="position:fixed;right:1rem;bottom:1rem;background:#F0605A;color:#fff;padding:.5rem 1rem;border-radius:.6rem;font-size:1.1rem;z-index:5">Connection lost. Keep Pavilion open on the phone.</div>
+<div id="wait" class="wait" role="status">Waiting for a match to start…</div>
+<main id="sb" hidden>
+  <header>
+    <div class="teams"><span id="bat"></span><i>v</i><span id="bowl"></span></div>
+    <div id="inn"></div>
+  </header>
+  <section class="hero" aria-label="Score">
+    <div class="score"><span class="sr">Score </span><span id="runs">0</span><span class="sl">/</span><span id="wk">0</span></div>
+    <div class="meta">
+      <div><small>Overs</small><b id="ov">0.0</b><span id="lim"></span></div>
+      <div><small>Run rate</small><b id="rr">0.00</b><span id="rrr"></span></div>
+      <div><small>Extras</small><b id="ex">0</b><span id="exd"></span></div>
+    </div>
+  </section>
+  <div id="chase" class="banner" hidden></div>
+  <div id="status" class="banner" hidden role="status"></div>
+  <section class="grid">
+    <div class="panel"><h2>Batting</h2><div id="bats"></div></div>
+    <div class="panel"><h2>Bowling <span style="text-transform:none;letter-spacing:0">· figures O-M-R-W</span></h2><div id="bowls"></div></div>
+  </section>
+</main>
+<script>
+const $=s=>document.querySelector(s);
+const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!==undefined)e.textContent=x;return e};
+const ord=n=>n+(['th','st','nd','rd'][(n%100>10&&n%100<14)?0:n%10<4?n%10:0]);
+function sb(d){
+  if(typeof d==='string'){try{d=JSON.parse(d)}catch(e){return}}
+  if(!d||!d.ok){$('#sb').hidden=true;$('#wait').hidden=false;return}
+  $('#wait').hidden=true;$('#sb').hidden=false;
+  $('#bat').textContent=d.bat;$('#bowl').textContent=d.bowl;
+  $('#inn').textContent=d.so?'Super over':ord(d.inn)+' innings';
+  $('#runs').textContent=d.r;$('#wk').textContent=d.w;
+  $('#ov').textContent=d.ov;$('#lim').textContent=d.lim?'of '+d.lim+' overs':'';
+  $('#rr').textContent=d.rr;
+  $('#rrr').textContent=d.tg?'Required '+d.tg.rrr:'';
+  const x=d.ex;$('#ex').textContent=x.t;
+  $('#exd').textContent='wd '+x.wd+' · nb '+x.nb+' · b '+x.b+' · lb '+x.lb+(x.pen?' · pen '+x.pen:'');
+  const ch=$('#chase');
+  if(d.tg){ch.hidden=false;ch.textContent=d.tg.need>0?'Need '+d.tg.need+' from '+d.tg.left+' ball'+(d.tg.left===1?'':'s')+' · target '+d.tg.t:'Target '+d.tg.t+' reached'}
+  else if(d.test&&d.tl){ch.hidden=false;ch.textContent=d.tl}
+  else ch.hidden=true;
+  const st=$('#status');
+  if(d.state==='done'||d.res){st.hidden=false;st.className='banner res';st.textContent=d.res||'Match finished'}
+  else if(d.state==='break'){st.hidden=false;st.className='banner';st.textContent='Innings break'}
+  else st.hidden=true;
+  const b=$('#bats');b.replaceChildren();
+  const hd=el('div','bt hd');['Batter','Runs','Balls','4s','6s'].forEach((t,k)=>hd.appendChild(el('span',k?'o':'',t)));b.appendChild(hd);
+  if(!d.bats.length)b.appendChild(el('div','empty','Waiting for batters…'));
+  d.bats.forEach(p=>{
+    const r=el('div','bt'),n=el('span','n',p.n);
+    if(p.st){n.appendChild(el('em','','●'));n.appendChild(el('span','sr',' on strike'))}
+    r.appendChild(n);r.appendChild(el('span','r',p.r));
+    [p.b,p.f,p.s].forEach(v=>r.appendChild(el('span','o',v)));b.appendChild(r);
+  });
+  const w=$('#bowls');w.replaceChildren();
+  if(!d.bowls.length)w.appendChild(el('div','empty','Waiting for the first over…'));
+  d.bowls.forEach(p=>{
+    const r=el('div','bw'),t=el('div','top');
+    t.appendChild(el('span','n',p.n));t.appendChild(el('span','fg',p.fig));r.appendChild(t);
+    r.appendChild(el('div','lb',p.lab+' · '+p.r+' run'+(p.r===1?'':'s')));
+    const c=el('div','ch');
+    if(!p.balls.length)c.appendChild(el('span','none','No balls yet'));
+    p.balls.forEach(q=>c.appendChild(el('span',q.c,q.t)));
+    r.appendChild(c);w.appendChild(r);
+  });
+}
+window.sb=sb;
+(function init(){
+  let first=null;
+  try{if(window.PavilionSB&&PavilionSB.latest)first=PavilionSB.latest()}catch(e){}
+  if(!first){try{first=localStorage.getItem('pv_sb')}catch(e){}}
+  if(first)sb(first);
+  try{const bc=new BroadcastChannel('pv_sb');bc.onmessage=e=>sb(e.data)}catch(e){}
+  if(/^https?:$/.test(location.protocol)&&location.hostname!=='appassets.androidplatform.net'){
+    let last='',bad=0;
+    const poll=()=>fetch('/state',{cache:'no-store'}).then(r=>{if(!r.ok)throw 0;return r.text()}).then(t=>{bad=0;$('#lost').hidden=true;if(t&&t!==last){last=t;sb(t)}}).catch(()=>{if(++bad>=3)$('#lost').hidden=false}).finally(()=>setTimeout(poll,1000));
+    poll();
+  }
+  addEventListener('storage',e=>{if(e.key==='pv_sb'&&e.newValue)sb(e.newValue)});
+})();
+</script>
+</body>
+</html>
